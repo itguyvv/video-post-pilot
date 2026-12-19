@@ -1,0 +1,39 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>VideoPostPilot · AI视频发布助手</title
+  ><link rel="stylesheet" href="/style.css" />
+  <body>
+    <aside>
+      <h2>
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="#52e2cc">
+          <path d="M2 11 30 3 20 30l-5-10 9-11L12 17z" /></svg
+        >VideoPostPilot
+      </h2>
+      <small>工作空间</small>
+      <nav id="nav"></nav>
+      <small>发布组合</small>
+      <div id="brands"></div>
+      <button data-op="add">＋　新建组合</button>
+      <footer><i></i>本地工作区　·　v0.1 α</footer>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <small id="crumb"></small>
+          <h1 id="heading"></h1>
+        </div>
+        <div class="row">
+          <button data-op="refresh">刷新</button
+          ><button class="primary" data-op="import">＋　导入作品</button>
+        </div>
+      </header>
+      <div id="view"></div>
+    </main>
+    <dialog id="modal"></dialog>
+    <div id="toast" hidden></div>
+    <script src="/app.js"></script>
+  </body>
+</html>

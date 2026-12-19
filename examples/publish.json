@@ -1,0 +1,19 @@
+{
+  "videos": {
+    "zh": "lake.mp4",
+    "en": "lake_en.mp4"
+  },
+  "copy": {
+    "zh": {
+      "title": "山间的第一束光",
+      "shortTitle": "山湖的清晨",
+      "body": "晨雾散去，红色小船静静停在湖面。",
+      "shortBody": "晨雾中的小船。",
+      "required": []
+    },
+    "en": {
+      "title": "First light on the lake",
+      "body": "A red canoe in the morning mist."
+    }
+  }
+}
