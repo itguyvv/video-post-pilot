@@ -4,6 +4,7 @@ import json
 import os
 import re
 import threading
+import time
 import urllib.parse
 import urllib.request
 
@@ -129,6 +130,33 @@ def upload(page, j):
     return False
 
 
+def navigate(page, url):
+    """Only retry transient navigation failures before any file selection."""
+    from playwright.sync_api import Error
+
+    for attempt in range(3):
+        try:
+            response = page.goto(url, wait_until="domcontentloaded", timeout=45000)
+            status = response.status if response else 0
+            if status not in (502, 503, 504):
+                c.require(200 <= status < 400, f"HTTP {status}")
+                return
+            if attempt == 2:
+                raise ValueError(f"HTTP {status}")
+        except Error as err:
+            if attempt == 2 or not any(
+                k in str(err)
+                for k in (
+                    "Timeout",
+                    "ERR_CONNECTION_RESET",
+                    "ERR_INTERNET_DISCONNECTED",
+                    "ERR_TIMED_OUT",
+                )
+            ):
+                raise
+        time.sleep(3 * (attempt + 1))
+
+
 def worker(j, login=False, spec=None):
     import hashlib
 
@@ -140,6 +168,7 @@ def worker(j, login=False, spec=None):
     ).hexdigest()
     url = c.SITES[target["site"]]
     running = not login
+    started = False
     try:
         with sync_playwright() as p:
             for channel in ["chrome", "msedge", None]:
@@ -156,7 +185,8 @@ def worker(j, login=False, spec=None):
                         raise
             try:
                 page = ctx.pages[0] if ctx.pages else ctx.new_page()
-                page.goto(url, wait_until="domcontentloaded", timeout=45000)
+                navigate(page, url)
+                started = True
                 if spec:
                     from .recipe import publish
 
@@ -205,8 +235,13 @@ def worker(j, login=False, spec=None):
             c.change(
                 j["id"],
                 j["rev"],
-                "unknown",
-                note="浏览器中断，请核对平台后再操作 · " + type(exc).__name__,
+                "unknown" if started else "blocked",
+                note=(
+                    "浏览器中断，请核对平台后再操作 · "
+                    if started
+                    else "尚未上传，请检查浏览器和网络 · "
+                )
+                + (str(exc) if isinstance(exc, ValueError) else type(exc).__name__),
             )
         elif login:
             print("Browser closed or unavailable:", type(exc).__name__)

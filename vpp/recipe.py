@@ -49,6 +49,12 @@ def publish(page, job, spec):
         )
 
     verify()
+    if job.get("approval"):
+        import time
+
+        from .scheduler import GRACE
+
+        c.require(time.time() <= job["due"] + GRACE, "排期已超时")
     field("video").set_input_files(job["video"])
     if spec.get("cover"):
         field("cover").set_input_files(job["cover"])
@@ -71,6 +77,26 @@ def publish(page, job, spec):
     )
     c.require(not field("receipt").is_visible(), "Existing receipt")
     c.require(field("submit").is_enabled(), "Submission unavailable")
+    if job.get("approval"):
+        import time
+
+        from .scheduler import GRACE, fingerprint
+
+        c.require(time.time() <= job["due"] + GRACE, "排期已超时")
+        c.require(fingerprint(job, load(job)) == job["approval"], "网页规则已变更")
+        with c.db() as conn:
+            latest = c.get(conn, job["id"])
+            c.require(
+                latest["state"] == "running" and latest["rev"] == job["rev"],
+                "任务状态已变更",
+            )
+            c.require(
+                any(
+                    p["id"] == job["profile"] and job["target"] in p["targets"]
+                    for p in c.get(conn)["profiles"]
+                ),
+                "账号已变更",
+            )
     field("submit").click(timeout=5000)
     field("receipt").wait_for(state="visible", timeout=60000)
     receipt = field("receipt").inner_text().strip()

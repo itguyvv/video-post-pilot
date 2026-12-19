@@ -309,6 +309,8 @@ def change(id, rev, action, title=None, body=None, note=""):
             require(
                 all(isinstance(j[k], str) for k in ("title", "body")), "文案必须是文本"
             )
+            for key in ("approval", "due", "coverHash"):
+                j.pop(key, None)
             j["state"] = "draft"
             if action == "review":
                 issues = problems(j)
@@ -321,7 +323,7 @@ def change(id, rev, action, title=None, body=None, note=""):
                 "submitted": ["handoff", "unknown", "running"],
                 "handoff": ["running"],
                 "unknown": ["running"],
-                "blocked": ["running", "reviewed"],
+                "blocked": ["running", "reviewed", "scheduled"],
                 "draft": ["handoff", "unknown"],
             }
             require(state in transitions.get(action, []), "状态不允许此操作")

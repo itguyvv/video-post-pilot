@@ -52,6 +52,19 @@ PowerShell users can run `cmd /c "vpp review JOB_ID --rev 1 --external < review.
 
 Only the selected folder's top level is scanned. Names containing 英文, 双语, 海外 or an en token route to English. Name other files as Chinese cuts or specify the mapping in [publish.json](../examples/publish.json). Keep filenames relative and in the same folder. Use required for protected lines. Set account limits in the UI. Counts are Unicode code points and may differ from website counters. The same file digest, platform and account reuse a draft. A new import will not overwrite that draft.
 
+## Local scheduling · 本机排期
+
+After reviewing the exact draft, install and test a site recipe as described below. In the workspace choose 定时发布. Alternatively run the following with a future ISO 8601 timestamp including the timezone offset. Scheduling authorizes a real upload and submission.
+
+~~~sh
+vpp schedule JOB_ID --rev REV --at "2030-01-01T19:00:00+08:00" --allow-upload --confirm-submit
+vpp worker
+~~~
+
+Keep the UI process or worker running on an awake, logged-in desktop. Use vpp list to check revisions and vpp cancel JOB_ID --rev REV to cancel before execution. The service checks every five seconds when idle and processes one job at a time per worker. Separate processes share the queue. The window closes 15 minutes after the scheduled time, including upload time. Choose media and network conditions accordingly.
+
+初始网页加载超时、临时断网以及 502、503、504 最多重试两次。登录验证、规则变化、可见性不一致或未知回执需要人工核查。关闭进程后不会自行唤醒系统。重启时不会重新提交已经开始执行的任务。已进入 running 的中断任务需先核实，再使用 recover。
+
 ## Strict submission · 自动提交的条件
 
 The normal UI leaves final publication to the operator. The separate CLI submit path requires local verified selectors at VPP_HOME/recipes/SITE.json, where SITE matches the UI label. This directory defaults to ~/.video-post-pilot/recipes. A media folder cannot enable submission. The following illustrates a **test fixture only**.

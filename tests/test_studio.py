@@ -49,6 +49,82 @@ class Studio(unittest.TestCase):
         self.job = c.prepare(self.base, "lab")[0]
         self.id = self.job["id"]
 
+    def scheduled(self):
+        from datetime import datetime, timezone
+
+        from vpp import scheduler
+
+        app.external(self.id, 1, "title", self.job["body"], "ok")
+        spec = {
+            key: "#" + key
+            for key in "account video title body ready visibility visibilityText submit receipt".split()
+        }
+        spec["useDefaultCover"] = True
+        folder = c.HOME / "recipes"
+        folder.mkdir()
+        self.rule = folder / (self.target["site"] + ".json")
+        self.rule.write_text(json.dumps(spec))
+        with patch.object(scheduler.time, "time", return_value=1000):
+            return scheduler.plan(
+                self.id, 2, datetime.fromtimestamp(1100, timezone.utc).isoformat()
+            )
+
+    def test_queued_once(self):
+        from vpp import scheduler
+
+        self.scheduled()
+        with (
+            patch.object(scheduler.time, "time", return_value=1101),
+            patch.object(engine, "worker") as worker,
+        ):
+            scheduler.tick()
+            scheduler.tick()
+            self.assertEqual(worker.call_count, 1)
+
+    def test_cancel(self):
+        from vpp import scheduler
+
+        job = self.scheduled()
+        scheduler.cancel(self.id, job["rev"])
+        with patch.object(engine, "worker") as worker:
+            scheduler.tick()
+            worker.assert_not_called()
+
+    def test_changed_rule(self):
+        from vpp import scheduler
+
+        self.scheduled()
+        self.rule.write_text(self.rule.read_text().replace("#submit", "#other"))
+        with (
+            patch.object(scheduler.time, "time", return_value=1101),
+            patch.object(engine, "worker") as worker,
+        ):
+            scheduler.tick()
+            worker.assert_not_called()
+        with c.db() as conn:
+            self.assertEqual(c.get(conn, self.id)["state"], "blocked")
+
+    def test_expired(self):
+        from vpp import scheduler
+
+        self.scheduled()
+        scheduler.tick()
+        with c.db() as conn:
+            self.assertEqual(c.get(conn, self.id)["state"], "blocked")
+
+    def test_transient_network(self):
+        from unittest.mock import Mock
+
+        page = Mock()
+        page.goto.side_effect = [Mock(status=503), Mock(status=200)]
+        with patch.object(engine.time, "sleep"):
+            engine.navigate(page, "https://example.org")
+        self.assertEqual(page.goto.call_count, 2)
+        page.goto.side_effect = [Mock(status=403)]
+        with self.assertRaises(ValueError):
+            engine.navigate(page, "https://example.org")
+        self.assertEqual(page.goto.call_count, 3)
+
     def test_dedup(self):
         self.assertEqual(self.id, c.prepare(self.base, "lab")[0]["id"])
         self.assertEqual(self.job["title"], "short")

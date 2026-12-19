@@ -1,4 +1,4 @@
-﻿const $ = (id) => document.getElementById(id),
+const $ = (id) => document.getElementById(id),
   token = location.hash.slice(1);
 let state,
   profile,
@@ -10,6 +10,7 @@ const names = ["发布工作台", "组合与账号", "AI 模型", "发布记录"
   icons = ["◫", "◎", "✧", "◷"];
 const labels = {
   draft: "待审核",
+  scheduled: "已排期",
   reviewed: "已审核",
   running: "浏览器中",
   handoff: "待确认",
@@ -221,12 +222,15 @@ function render() {
       ? btn("edit", "保存草稿") +
         btn("review", "✧　AI 审核") +
         (j.state === "reviewed"
-          ? btn("launch", "打开并上传 ↗", "", "primary")
+          ? btn("plan", "定时发布") +
+            btn("launch", "打开并上传 ↗", "", "primary")
           : "")
-      : ["unknown", "handoff"].includes(j.state)
-        ? btn("draft", "确认未提交，重置") +
-          btn("submitted", "确认已提交", "", "primary")
-        : btn("refresh", "刷新状态")) +
+      : j.state === "scheduled"
+        ? btn("cancel", "取消排期")
+        : ["unknown", "handoff"].includes(j.state)
+          ? btn("draft", "确认未提交，重置") +
+            btn("submitted", "确认已提交", "", "primary")
+          : btn("refresh", "刷新状态")) +
     "</div></article></div>";
   const count = () => {
     for (const [k, el, max] of [
@@ -428,6 +432,27 @@ async function act(op, i, b) {
         title: $("title").value,
         body: $("body").value,
       });
+      return load();
+    case "plan":
+      if ($("title").value !== j.title || $("body").value !== j.body)
+        throw Error("请先保存修改并重新审核");
+      return dialog(
+        "<h3>定时自动发布</h3><p>" +
+          esc(j.target.site) +
+          " · " +
+          esc(j.target.account) +
+          '</p><p>本地时间。需要本机已配置发布规则，保持电脑唤醒并运行工作台或 vpp worker。超时 15 分钟暂停。</p><input id="when" type="datetime-local">' +
+          btn("schedule", "授权到时上传并提交", "", "primary"),
+      );
+    case "schedule":
+      await api("schedule", {
+        ...ref,
+        when: new Date($("when").value).toISOString(),
+      });
+      $("modal").close();
+      return load();
+    case "cancel":
+      await api("cancel", ref);
       return load();
     case "review":
     case "launch":

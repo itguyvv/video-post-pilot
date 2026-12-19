@@ -37,6 +37,7 @@ vpp ui
 | Import | MP4, MOV, WebM and M4V, optional JSON, selected Chinese Markdown and text layouts, first-frame JPEG |
 | Review | OpenAI-compatible chat endpoints or external CLI/MCP review, revision checks and protected credits |
 | Delivery | Experimental matching of upload fields and title/description controls. Strict submission requires an explicitly installed recipe and CLI confirmation |
+| Scheduling | Queue reviewed jobs with installed rules, cancel pending runs and keep a local worker running |
 | Recovery | Duplicate checks by file digest and account, manual reconciliation after an uncertain attempt |
 
 ![Profile editor with individual account and language settings](assets/profiles.png)

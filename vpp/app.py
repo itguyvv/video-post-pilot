@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import core as c
 from . import engine as e
+from . import scheduler
 
 WEB = Path(__file__).parent / "web"
 
@@ -70,6 +71,10 @@ def dispatch(q):
             subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", f])
         return True
     id, rev = q["id"], q["rev"]
+    if a == "schedule":
+        return scheduler.plan(id, rev, q["when"])
+    if a == "cancel":
+        return scheduler.cancel(id, rev)
     if a == "review":
         return e.review(id, rev)
     if a == "launch":
@@ -179,12 +184,12 @@ def external(id, rev, title, body, note):
 def main():
     parser = argparse.ArgumentParser(prog="vpp")
     sub = parser.add_subparsers(dest="cmd")
-    for n in ("ui", "profiles", "list", "mcp"):
+    for n in ("ui", "profiles", "list", "mcp", "worker"):
         sub.add_parser(n)
     f = sub.add_parser("import")
     f.add_argument("path")
     f.add_argument("--profile", required=True)
-    for n in ("brief", "review", "open", "submit", "recover"):
+    for n in ("brief", "review", "open", "submit", "recover", "schedule", "cancel"):
         f = sub.add_parser(n)
         f.add_argument("id")
         if n != "brief":
@@ -193,14 +198,19 @@ def main():
             f.add_argument(
                 "--external", action="store_true", help="read review JSON from stdin"
             )
-        if n == "submit":
+        if n == "schedule":
+            f.add_argument("--at", required=True)
+        if n in ("submit", "schedule"):
             f.add_argument("--confirm-submit", action="store_true", required=True)
         if n == "recover":
             f.add_argument("--browser-closed", action="store_true", required=True)
-        if n in ("open", "submit"):
+        if n in ("open", "submit", "schedule"):
             f.add_argument("--allow-upload", action="store_true", required=True)
     a = parser.parse_args()
+    if a.cmd == "worker":
+        return scheduler.listen()
     if a.cmd in (None, "ui"):
+        threading.Thread(target=scheduler.listen, daemon=True).start()
         with server() as s:
             print("VideoPostPilot · keep this window open / Ctrl+C to quit")
             if not webbrowser.open(s.url):
@@ -212,7 +222,11 @@ def main():
         return
     if a.cmd == "mcp":
         return bridge()
-    if a.cmd == "import":
+    if a.cmd == "schedule":
+        result = scheduler.plan(a.id, a.rev, a.at)
+    elif a.cmd == "cancel":
+        result = scheduler.cancel(a.id, a.rev)
+    elif a.cmd == "import":
         result = c.prepare(a.path, a.profile)
     elif a.cmd == "recover":
         result = c.change(a.id, a.rev, "unknown", note="Verify submission before retry")
