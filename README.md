@@ -29,6 +29,10 @@ vpp ui
 3. Check the extracted frame, text and limits. Configure **AI 模型** or have your agent review the draft through MCP.
 4. **打开并上传** can transfer a real file. Confirm the account before opening it. Verify the cover, visibility and final submission in the browser.
 
+## Practice without an account
+
+Choose **离线演练** or run `vpp rehearse`. The isolated browser loads a synthetic form, handles a tour, replaces an editor, verifies both fields and checks a single simulated receipt. The default exercise uses a fixed response. To test real image input, enable vision and run `vpp rehearse --use-model`. [Vision and privacy](docs/guide.md#visual-assistance).
+
 ## What works today
 
 | Area | Alpha behavior |
@@ -48,6 +52,6 @@ vpp ui
 
 [Command reference and data boundaries](docs/guide.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
 
-The workspace binds to loopback. Account data stays in a per-user directory. Cloud review sends selected text to the configured endpoint. Never commit your working directory or browser profiles.
+The workspace binds to loopback. Account data stays in a per-user directory. Cloud review sends selected text to the configured endpoint. Optional visual assistance can also send cropped field images. Never commit your working directory or browser profiles.
 
 MIT © itguyvv. Third-party runtime components retain their own licenses.

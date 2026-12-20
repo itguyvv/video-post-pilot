@@ -101,11 +101,14 @@ function render() {
     v.innerHTML =
       '<section><h3>审核方式</h3><label>模型来源</label><select id="mode">' +
       opts(["external", "local", "cloud"], cfg.mode) +
-      '</select><p>external　由外部 AI 通过 CLI 或 MCP 审核。</p><p>local　使用 Ollama 或 LM Studio 的本机兼容接口。</p><p>cloud　仅向 VPP_API_BASE 指定的云端地址发送文案。密钥从 VPP_API_KEY 读取。</p><label>API Base</label><input id="url" placeholder="http://localhost:11434/v1" value="' +
+      '</select><p>external　由外部 AI 通过 CLI 或 MCP 审核。</p><p>local　使用 Ollama 或 LM Studio 的本机兼容接口。</p><p>cloud　使用 VPP_API_BASE 指定的云端模型。密钥从 VPP_API_KEY 读取。</p><label>API Base</label><input id="url" placeholder="http://localhost:11434/v1" value="' +
       esc(cfg.url) +
       '"><label>模型名称</label><input id="model" value="' +
       esc(cfg.model) +
       '">' +
+      '<label class="vision"><input id="vision" type="checkbox" ' +
+      (cfg.vision ? "checked" : "") +
+      '>允许视觉模型识别不明确的标题和描述控件</label><p class="muted">每次允许将最多 6 张标签或空输入框的局部图交给选定的模型或外部助手。图片可能包含网页内容。需要支持图片输入的模型。</p>' +
       btn("model", "保存设置", "", "primary") +
       "</section>";
     return;
@@ -257,7 +260,12 @@ function render() {
     (j.issues.length ? "warn" : "ok") +
     '">' +
     esc(note) +
-    "</div>";
+    "</div>" +
+    (j.steps?.length
+      ? "<details><summary>浏览器执行记录</summary><ol>" +
+        j.steps.map((s) => "<li>" + esc(s) + "</li>").join("") +
+        "</ol></details>"
+      : "");
   api("image", { id: j.id })
     .then((blob) => {
       if (selected === j.id && $("preview")) {
@@ -361,13 +369,35 @@ async function act(op, i, b) {
         cfg.profiles.map((x) => (x === p ? { ...p, targets } : x)),
       );
     }
+    case "rehearse": {
+      dialog(
+        '<h3>离线发布演练</h3><p>在隔离的浏览器中测试引导弹窗、控件变化、表单重绘和回执。使用模拟模型，不访问视频平台。</p><div id="report">正在检查…</div>',
+      );
+      const result = await api("rehearse");
+      if ($("report"))
+        $("report").innerHTML =
+          "<ol>" +
+          result.steps.map((s) => "<li>" + esc(s) + "</li>").join("") +
+          "</ol><strong>演练通过 · 模拟提交 1 次</strong>";
+      return;
+    }
     case "model":
+      if (
+        $("vision").checked &&
+        (!cfg.vision ||
+          cfg.url !== $("url").value ||
+          cfg.mode !== $("mode").value ||
+          cfg.model !== $("model").value) &&
+        !confirm("允许当前选择的模型或外部 AI 接收发布页的控件局部截图？")
+      )
+        return;
       await api("config", {
         config: {
           ...cfg,
           url: $("url").value,
           model: $("model").value,
           mode: $("mode").value,
+          vision: $("vision").checked,
         },
       });
       await load();

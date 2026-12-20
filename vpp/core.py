@@ -23,7 +23,7 @@ SITES = {
     "TikTok": "https://www.tiktok.com/tiktokstudio/upload",
     "Instagram": "https://www.instagram.com/",
 }
-DEFAULT = {"mode": "external", "model": "", "url": "", "profiles": []}
+DEFAULT = {"mode": "external", "model": "", "url": "", "profiles": [], "vision": False}
 
 
 def uid():
@@ -103,7 +103,7 @@ def configure(data):
             dict(
                 id="config",
                 revision=old.get("revision", 0) + 1,
-                **{k: data[k] for k in DEFAULT},
+                **{k: data.get(k, default) for k, default in DEFAULT.items()},
             ),
         )
 

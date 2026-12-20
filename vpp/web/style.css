@@ -1,4 +1,23 @@
-﻿* {
+.vision input {
+  width: auto;
+  margin-right: 10px;
+}
+details {
+  padding: 12px;
+  color: #175c58;
+  background: #f2f9f8;
+  border-radius: 10px;
+}
+summary {
+  cursor: pointer;
+}
+#report li {
+  padding: 5px;
+}
+#report strong {
+  color: #00796b;
+}
+* {
   box-sizing: border-box;
 }
 body {

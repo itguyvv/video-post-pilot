@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import core as c
 from . import engine as e
-from . import scheduler
+from . import scheduler, vision
 
 WEB = Path(__file__).parent / "web"
 
@@ -34,6 +34,10 @@ def pick(kind):
 
 def dispatch(q):
     a = q["op"]
+    if a == "rehearse":
+        from .rehearsal import run
+
+        return run()
     if a == "state":
         with c.db() as conn:
             return dict(
@@ -172,6 +176,16 @@ def bridge():
         """Submit an external AI review. Never uploads or publishes."""
         return external(id, rev, title, body, note)
 
+    @app.tool()
+    def pending_fields() -> list:
+        """Retrieve pending field-identification requests with base64 PNG crops."""
+        return vision.pending()
+
+    @app.tool()
+    def identify_fields(request: str, action: str, fields: dict[str, int]) -> dict:
+        """Map title/body to zero-based field IDs or request wait/pause."""
+        return vision.resolve(request, dict(action=action, fields=fields))
+
     app.run()
 
 
@@ -184,7 +198,7 @@ def external(id, rev, title, body, note):
 def main():
     parser = argparse.ArgumentParser(prog="vpp")
     sub = parser.add_subparsers(dest="cmd")
-    for n in ("ui", "profiles", "list", "mcp", "worker"):
+    for n in ("ui", "profiles", "list", "mcp", "worker", "observe"):
         sub.add_parser(n)
     f = sub.add_parser("import")
     f.add_argument("path")
@@ -206,7 +220,26 @@ def main():
             f.add_argument("--browser-closed", action="store_true", required=True)
         if n in ("open", "submit", "schedule"):
             f.add_argument("--allow-upload", action="store_true", required=True)
+    sub.add_parser("rehearse").add_argument("--use-model", action="store_true")
+    sub.add_parser("decide").add_argument("request")
     a = parser.parse_args()
+    if a.cmd == "rehearse":
+        from .rehearsal import run
+
+        print(json.dumps(run(a.use_model), ensure_ascii=True))
+        return
+    if a.cmd == "observe":
+        print(json.dumps(vision.pending()))
+        return
+    if a.cmd == "decide":
+        print(
+            json.dumps(
+                vision.resolve(
+                    a.request, json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
+                )
+            )
+        )
+        return
     if a.cmd == "worker":
         return scheduler.listen()
     if a.cmd in (None, "ui"):

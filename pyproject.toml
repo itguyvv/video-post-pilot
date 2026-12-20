@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "video-post-pilot"
-version = "0.1.0a2"
+version = "0.1.0a3"
 description = "AI-assisted video publishing for multiple accounts"
 requires-python = ">=3.11"
-dependencies = ["playwright>=1.49,<2", "imageio-ffmpeg>=0.5,<1", "mcp>=1.12,<2"]
+dependencies = ["playwright>=1.51,<2", "imageio-ffmpeg>=0.5,<1", "mcp>=1.12,<2"]
 [project.scripts]
 vpp = "vpp.app:main"
 [tool.setuptools]
